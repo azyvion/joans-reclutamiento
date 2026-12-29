@@ -24,6 +24,8 @@ const result = document.querySelector('#formResult');
 const WHATSAPP = '50254580369';
 // Correo provisional del formulario mientras el sitio no sea la versión definitiva.
 const EMAIL = 'ceo@azyvion.com';
+// Dirección de la aplicación web de Google Apps Script (apps-script/Codigo.gs). Vacía: se ofrecen WhatsApp y correo.
+const FORM_URL = '';
 const CV_OPTION = 'Postulación de empleo / Enviar CV';
 const cvHint = document.querySelector('#cvHint');
 const messageLabel = document.querySelector('#messageLabel');
@@ -50,24 +52,21 @@ if (form && requestedService) {
   form.elements.service.dispatchEvent(new Event('change'));
 }
 
-// FormSubmit reenvía el mensaje a EMAIL sin necesidad de cuenta; solo pide confirmar ese correo una vez.
-async function sendEmail(data, subject) {
+async function sendEmail(data) {
   try {
-    const response = await fetch(`https://formsubmit.co/ajax/${EMAIL}`, {
+    // Sin cabecera JSON a propósito: Apps Script no admite la verificación previa (CORS) que esta provoca.
+    const response = await fetch(FORM_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
-        _subject: `${subject} | Sitio web JOANS`,
-        _template: 'table',
-        _honey: data.get('_honey'),
-        Nombre: data.get('name'),
-        email: data.get('email'),
-        Servicio: data.get('service'),
-        Mensaje: data.get('message') || 'No especificado'
+        nombre: data.get('name'),
+        correo: data.get('email'),
+        servicio: data.get('service'),
+        mensaje: data.get('message'),
+        trampa: data.get('_honey')
       }),
       signal: AbortSignal.timeout(20000)
     });
-    return response.ok && String((await response.json()).success) === 'true';
+    return response.ok && (await response.json()).ok === true;
   } catch {
     return false;
   }
@@ -82,11 +81,11 @@ form?.addEventListener('submit', async event => {
   const subject = isCv ? `Postulación de empleo - ${data.get('name')}` : `Consulta - ${data.get('service')}`;
   result.hidden = false;
   // Las postulaciones llevan un CV adjunto, así que se envían desde WhatsApp o el correo del visitante.
-  if (!isCv) {
+  if (!isCv && FORM_URL) {
     const button = form.querySelector('[type=submit]');
     button.disabled = true;
     result.textContent = 'Enviando su consulta…';
-    const sent = await sendEmail(data, subject);
+    const sent = await sendEmail(data);
     button.disabled = false;
     if (sent) {
       form.reset();
@@ -96,7 +95,9 @@ form?.addEventListener('submit', async event => {
   }
   result.textContent = isCv
     ? 'Su postulación está lista. Elija cómo enviarla y adjunte su CV antes de enviar:'
-    : 'No pudimos enviar su consulta en este momento. Puede enviarla usted por uno de estos medios:';
+    : FORM_URL
+      ? 'No pudimos enviar su consulta en este momento. Puede enviarla usted por uno de estos medios:'
+      : 'Su consulta está lista. Elija cómo enviarla:';
   const preview = document.createElement('p');
   preview.textContent = message;
   result.appendChild(preview);
