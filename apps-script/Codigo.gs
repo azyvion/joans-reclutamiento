@@ -2,6 +2,7 @@
 // Se pega en script.google.com desde la cuenta de Gmail creada para el formulario.
 
 const DESTINO = 'ceo@azyvion.com';
+const SITIO = 'https://azyvion.github.io/joans-reclutamiento/';
 const MAXIMO_POR_HORA = 40; // Evita que alguien agote el límite diario de Gmail.
 
 function doPost(e) {
@@ -36,8 +37,52 @@ function enviar(nombre, correo, servicio, mensaje) {
       'Correo: ' + correo + '\n' +
       'Servicio: ' + servicio + '\n\n' +
       'Mensaje:\n' + (mensaje || 'No especificado') + '\n\n' +
-      'Al responder este correo, le contesta directamente a la persona.'
+      'Al responder este correo, le contesta directamente a la persona.',
+    htmlBody: disenar(nombre, correo, servicio, mensaje)
   });
+}
+
+// Tablas y estilos en línea: es lo que Gmail, Outlook y Zoho muestran igual.
+function disenar(nombre, correo, servicio, mensaje) {
+  const fecha = Utilities.formatDate(new Date(), 'America/Guatemala', "dd/MM/yyyy 'a las' HH:mm");
+  const responderA = 'mailto:' + encodeURIComponent(correo).replace('%40', '@') + '?subject=' + encodeURIComponent('Su consulta a JOANS: ' + servicio);
+  const texto = "font-family:Arial,Helvetica,sans-serif;";
+  const titulo = "font-family:Georgia,'Times New Roman',serif;";
+  const fila = function (etiqueta, valor) {
+    return '<tr><td style="' + texto + 'padding:14px 0;border-bottom:1px solid #e4ded2;font-size:15px;line-height:22px;color:#1b2536;word-break:break-word;">' +
+      '<span style="font-size:12px;color:#8a6534;font-weight:bold;">' + etiqueta + '</span><br>' + valor + '</td></tr>';
+  };
+  return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
+    '<body style="margin:0;padding:0;background:#f4eee3;">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f4eee3"><tr><td align="center" style="padding:28px 12px;">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:600px;background:#ffffff;">' +
+    '<tr><td align="center" bgcolor="#faf7f1" style="padding:26px 24px 22px;border-top:5px solid #14233c;border-bottom:3px solid #b08a4f;">' +
+    '<img src="' + SITIO + 'assets/favicon.png" width="84" height="84" alt="" style="display:block;border:0;margin:0 auto 10px;">' +
+    '<div style="' + titulo + 'font-size:24px;line-height:28px;letter-spacing:4px;color:#14233c;">JOANS</div>' +
+    '<div style="' + texto + 'font-size:11px;line-height:18px;letter-spacing:3px;color:#666b74;">RECLUTAMIENTO</div></td></tr>' +
+    '<tr><td style="padding:32px 32px 8px;">' +
+    '<div style="' + titulo + 'font-size:27px;line-height:34px;color:#14233c;">Nueva consulta de ' + escapar(nombre) + '</div>' +
+    '<div style="' + texto + 'font-size:14px;line-height:22px;color:#666b74;padding-top:6px;">Recibida desde el sitio web el ' + fecha + '</div></td></tr>' +
+    '<tr><td style="padding:8px 32px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">' +
+    fila('Servicio de interés', '<strong>' + escapar(servicio) + '</strong>') +
+    fila('Correo electrónico', '<a href="' + responderA + '" style="color:#14233c;">' + escapar(correo) + '</a>') +
+    '</table></td></tr>' +
+    '<tr><td style="padding:24px 32px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>' +
+    '<td bgcolor="#faf7f1" style="' + texto + 'padding:18px 20px;border-left:3px solid #b08a4f;font-size:16px;line-height:26px;color:#1b2536;word-break:break-word;">' +
+    '<span style="font-size:12px;color:#8a6534;font-weight:bold;">Mensaje</span><br>' +
+    (mensaje ? escapar(mensaje).replace(/\r?\n/g, '<br>') : '<em style="color:#666b74;">No escribió ningún detalle.</em>') +
+    '</td></tr></table></td></tr>' +
+    '<tr><td style="padding:28px 32px 34px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr>' +
+    '<td bgcolor="#8a6534"><a href="' + responderA + '" style="' + texto + 'display:inline-block;padding:14px 26px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">Responder la consulta</a></td>' +
+    '</tr></table></td></tr>' +
+    '<tr><td align="center" bgcolor="#14233c" style="' + texto + 'padding:20px 24px;font-size:12px;line-height:20px;color:#c5ccd8;">' +
+    'Enviado desde el formulario de contacto de <a href="' + SITIO + '" style="color:#d8bc8a;">JOANS Reclutamiento</a></td></tr>' +
+    '</table></td></tr></table></body></html>';
+}
+
+// Evita que lo escrito en el formulario se interprete como código dentro del correo.
+function escapar(valor) {
+  return String(valor).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 function limpiar(texto, maximo) {
@@ -59,5 +104,5 @@ function responder(ok) {
 
 // Ejecútela una vez desde el editor: autoriza el envío y manda un correo de prueba.
 function probar() {
-  enviar('Prueba', DESTINO, 'Prueba del formulario', 'Si recibe este correo, el script funciona.');
+  enviar('María López', DESTINO, 'Limpieza de oficinas', 'Buenos días:\n\nEste es un correo de prueba para revisar el diseño. Así se verán las consultas que lleguen desde el sitio.');
 }
