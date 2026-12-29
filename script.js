@@ -24,19 +24,57 @@ const result = document.querySelector('#formResult');
 const WHATSAPP = '50254580369';
 // Correo provisional del formulario mientras el sitio no sea la versión definitiva.
 const EMAIL = 'ceo@azyvion.com';
-// Dirección de la aplicación web de Google Apps Script (apps-script/Codigo.gs). Si se deja vacía, se ofrecen WhatsApp y correo.
+// Dirección de la aplicación web de Google Apps Script (apps-script/Codigo.gs). Si se deja vacía o falla, se ofrecen WhatsApp y correo.
 const FORM_URL = 'https://script.google.com/macros/s/AKfycbx4C1vdHb4pt_e61We0RIcv6qcQWRyiPEvXkbppVdaOEH0WmHqx_tyyUAl7Osap5mZ7Ug/exec';
 const CV_OPTION = 'Postulación de empleo / Enviar CV';
 const cvHint = document.querySelector('#cvHint');
 const messageLabel = document.querySelector('#messageLabel');
 const defaultLabel = messageLabel?.textContent;
 
-// Las páginas de servicio no tienen formulario.
-form?.elements.service.addEventListener('change', event => {
-  const isCv = event.target.value === CV_OPTION;
+const cvField = document.querySelector('#cvField');
+const cvInput = document.querySelector('#cv');
+const submitLabel = document.querySelector('#submitLabel');
+const MAX_CV_BYTES = 5 * 1024 * 1024; // El mismo límite está en apps-script/Codigo.gs.
+
+// El CV solo se pide, y solo se envía, con la opción de postulación.
+function updateService() {
+  const isCv = form.elements.service.value === CV_OPTION;
   cvHint.hidden = !isCv;
+  cvField.hidden = !isCv;
+  cvInput.disabled = !isCv;
   messageLabel.textContent = isCv ? 'Puesto de interés y experiencia' : defaultLabel;
-});
+  submitLabel.textContent = isCv ? 'Enviar postulación' : 'Enviar consulta';
+}
+
+async function checkCv() {
+  const file = cvInput.files[0];
+  let problem = '';
+  if (file) {
+    if (file.size > MAX_CV_BYTES) problem = 'El archivo pesa más de 5 MB. Adjunte uno más liviano.';
+    // Se revisa el contenido, no solo el nombre: un documento renombrado a .pdf no abriría.
+    else if (!(await file.slice(0, 1024).text().catch(() => '')).includes('%PDF-')) problem = 'El archivo no es un PDF. Guárdelo como PDF y adjúntelo de nuevo.';
+  }
+  if (file !== cvInput.files[0]) return;
+  cvInput.setCustomValidity(problem);
+  if (problem) cvInput.reportValidity();
+}
+
+function readBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+// Las páginas de servicio no tienen formulario.
+if (form) {
+  form.elements.service.addEventListener('change', updateService);
+  cvInput.addEventListener('change', checkCv);
+  // Al volver con el botón Atrás, el navegador puede restaurar la opción elegida.
+  addEventListener('pageshow', updateService);
+}
 
 // Preselecciona el servicio al llegar con ?servicio=...
 const SERVICE_OPTIONS = {
@@ -54,6 +92,7 @@ if (form && requestedService) {
 
 async function sendEmail(data) {
   try {
+    const cv = data.get('cv');
     // Sin cabecera JSON a propósito: Apps Script no admite la verificación previa (CORS) que esta provoca.
     const response = await fetch(FORM_URL, {
       method: 'POST',
@@ -62,9 +101,11 @@ async function sendEmail(data) {
         correo: data.get('email'),
         servicio: data.get('service'),
         mensaje: data.get('message'),
-        trampa: data.get('_honey')
+        trampa: data.get('_honey'),
+        cv: cv ? await readBase64(cv) : undefined
       }),
-      signal: AbortSignal.timeout(20000)
+      // Un PDF puede tardar en subir con datos móviles.
+      signal: AbortSignal.timeout(cv ? 120000 : 20000)
     });
     return response.ok && (await response.json()).ok === true;
   } catch {
@@ -74,30 +115,29 @@ async function sendEmail(data) {
 
 form?.addEventListener('submit', async event => {
   event.preventDefault();
+  if (!cvInput.disabled) await checkCv();
   if (!form.reportValidity()) return;
   const data = new FormData(form);
   const isCv = data.get('service') === CV_OPTION;
   const message = `${isCv ? 'Postulación' : 'Consulta'} para JOANS RECLUTAMIENTO\n\nNombre: ${data.get('name')}\nCorreo: ${data.get('email')}\nServicio: ${data.get('service')}\nDetalle: ${data.get('message') || 'No especificado'}`;
   const subject = isCv ? `Postulación de empleo - ${data.get('name')}` : `Consulta - ${data.get('service')}`;
   result.hidden = false;
-  // Las postulaciones llevan un CV adjunto, así que se envían desde WhatsApp o el correo del visitante.
-  if (!isCv && FORM_URL) {
+  if (FORM_URL) {
     const button = form.querySelector('[type=submit]');
     button.disabled = true;
-    result.textContent = 'Enviando su consulta…';
+    result.textContent = isCv ? 'Enviando su postulación y su CV…' : 'Enviando su consulta…';
     const sent = await sendEmail(data);
     button.disabled = false;
     if (sent) {
       form.reset();
-      result.textContent = '¡Gracias! Recibimos su consulta y le responderemos al correo que nos indicó.';
+      updateService();
+      result.textContent = `¡Gracias! Recibimos su ${isCv ? 'postulación con su CV' : 'consulta'} y le responderemos al correo que nos indicó.`;
       return;
     }
   }
   result.textContent = isCv
-    ? 'Su postulación está lista. Elija cómo enviarla y adjunte su CV antes de enviar:'
-    : FORM_URL
-      ? 'No pudimos enviar su consulta en este momento. Puede enviarla usted por uno de estos medios:'
-      : 'Su consulta está lista. Elija cómo enviarla:';
+    ? 'No pudimos enviar su postulación en este momento. Puede enviarla usted por uno de estos medios; recuerde adjuntar su CV:'
+    : 'No pudimos enviar su consulta en este momento. Puede enviarla usted por uno de estos medios:';
   const preview = document.createElement('p');
   preview.textContent = message;
   result.appendChild(preview);

@@ -6,6 +6,8 @@ const SITIO = 'https://azyvion.github.io/joans-reclutamiento/';
 const WHATSAPP = 'https://wa.me/50254580369';
 // Deben coincidir con las opciones del formulario en index.html.
 const SERVICIOS = ['Reclutamiento y selección de personal', 'Capacitación y asesoría', 'Limpieza de oficinas', 'Limpieza de casas', 'Otro / Quiero más información'];
+const POSTULACION = 'Postulación de empleo / Enviar CV';
+const MAXIMO_CV = 5 * 1024 * 1024; // El mismo límite está en script.js.
 const MAXIMO_POR_HORA = 40; // Evita que alguien agote el límite diario de Gmail.
 
 function doPost(e) {
@@ -18,10 +20,14 @@ function doPost(e) {
     const correo = limpiar(datos.correo, 150);
     const servicio = limpiar(datos.servicio, 100);
     const mensaje = String(datos.mensaje || '').trim().slice(0, 5000);
-    if (!nombre || SERVICIOS.indexOf(servicio) < 0 || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(correo)) return responder(false);
+    const postulacion = servicio === POSTULACION;
+    if (!nombre || (!postulacion && SERVICIOS.indexOf(servicio) < 0) || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(correo)) return responder(false);
+    // Solo las postulaciones llevan archivo; en las demás opciones se ignora.
+    const cv = postulacion ? leerCv(datos.cv, nombre) : null;
+    if (postulacion && !cv) return responder(false);
     if (!hayCupo()) return responder(false);
 
-    enviar(nombre, correo, servicio, mensaje);
+    enviar(nombre, correo, servicio, mensaje, cv);
     // Si la confirmación falla, la consulta ya llegó: no se le muestra un error al visitante.
     try {
       if (puedeConfirmar(correo)) confirmar(nombre, correo, servicio);
@@ -35,26 +41,38 @@ function doPost(e) {
   }
 }
 
-function enviar(nombre, correo, servicio, mensaje) {
+// Devuelve el PDF listo para adjuntar, o null si no es un PDF válido o pesa demasiado.
+function leerCv(base64, nombre) {
+  if (typeof base64 !== 'string' || !base64 || base64.length > Math.ceil(MAXIMO_CV / 3) * 4) return null;
+  const bytes = Utilities.base64Decode(base64);
+  const inicio = bytes.slice(0, 1024).map(function (b) { return String.fromCharCode(b & 255); }).join('');
+  if (inicio.indexOf('%PDF-') < 0) return null;
+  const archivo = 'CV - ' + nombre.replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim() + '.pdf';
+  return Utilities.newBlob(bytes, 'application/pdf', archivo);
+}
+
+function enviar(nombre, correo, servicio, mensaje, cv) {
   MailApp.sendEmail({
     to: DESTINO,
     replyTo: correo,
     name: 'Sitio web JOANS',
-    subject: 'Consulta - ' + servicio + ' - ' + nombre,
-    body: 'Nueva consulta desde el sitio web de JOANS\n\n' +
+    subject: (cv ? 'Postulación de empleo - ' : 'Consulta - ' + servicio + ' - ') + nombre,
+    attachments: cv ? [cv] : [],
+    body: (cv ? 'Nueva postulación' : 'Nueva consulta') + ' desde el sitio web de JOANS\n\n' +
       'Nombre: ' + nombre + '\n' +
       'Correo: ' + correo + '\n' +
-      'Servicio: ' + servicio + '\n\n' +
+      'Servicio: ' + servicio + '\n' +
+      (cv ? 'CV adjunto: ' + cv.getName() + '\n' : '') + '\n' +
       'Mensaje:\n' + (mensaje || 'No especificado') + '\n\n' +
       'Al responder este correo, le contesta directamente a la persona.',
-    htmlBody: disenar(nombre, correo, servicio, mensaje)
+    htmlBody: disenar(nombre, correo, servicio, mensaje, cv)
   });
 }
 
 // Tablas y estilos en línea: es lo que Gmail, Outlook y Zoho muestran igual.
-function disenar(nombre, correo, servicio, mensaje) {
+function disenar(nombre, correo, servicio, mensaje, cv) {
   const fecha = Utilities.formatDate(new Date(), 'America/Guatemala', "dd/MM/yyyy 'a las' HH:mm");
-  const responderA = 'mailto:' + encodeURIComponent(correo).replace('%40', '@') + '?subject=' + encodeURIComponent('Su consulta a JOANS: ' + servicio);
+  const responderA = 'mailto:' + encodeURIComponent(correo).replace('%40', '@') + '?subject=' + encodeURIComponent(cv ? 'Su postulación a JOANS' : 'Su consulta a JOANS: ' + servicio);
   const texto = "font-family:Arial,Helvetica,sans-serif;";
   const titulo = "font-family:Georgia,'Times New Roman',serif;";
   const fila = function (etiqueta, valor) {
@@ -63,11 +81,12 @@ function disenar(nombre, correo, servicio, mensaje) {
   };
   return plantilla(
     '<tr><td style="padding:32px 32px 8px;">' +
-    '<div style="' + titulo + 'font-size:27px;line-height:34px;color:#14233c;">Nueva consulta de ' + escapar(nombre) + '</div>' +
+    '<div style="' + titulo + 'font-size:27px;line-height:34px;color:#14233c;">' + (cv ? 'Nueva postulación de ' : 'Nueva consulta de ') + escapar(nombre) + '</div>' +
     '<div style="' + texto + 'font-size:14px;line-height:22px;color:#666b74;padding-top:6px;">Recibida desde el sitio web el ' + fecha + '</div></td></tr>' +
     '<tr><td style="padding:8px 32px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">' +
     fila('Servicio de interés', '<strong>' + escapar(servicio) + '</strong>') +
     fila('Correo electrónico', '<a href="' + responderA + '" style="color:#14233c;">' + escapar(correo) + '</a>') +
+    (cv ? fila('CV adjunto', escapar(cv.getName())) : '') +
     '</table></td></tr>' +
     '<tr><td style="padding:24px 32px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>' +
     '<td bgcolor="#faf7f1" style="' + texto + 'padding:18px 20px;border-left:3px solid #b08a4f;font-size:16px;line-height:26px;color:#1b2536;word-break:break-word;">' +
@@ -75,7 +94,7 @@ function disenar(nombre, correo, servicio, mensaje) {
     (mensaje ? escapar(mensaje).replace(/\r?\n/g, '<br>') : '<em style="color:#666b74;">No escribió ningún detalle.</em>') +
     '</td></tr></table></td></tr>' +
     '<tr><td style="padding:28px 32px 34px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr>' +
-    '<td bgcolor="#8a6534"><a href="' + responderA + '" style="' + texto + 'display:inline-block;padding:14px 26px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">Responder la consulta</a></td>' +
+    '<td bgcolor="#8a6534"><a href="' + responderA + '" style="' + texto + 'display:inline-block;padding:14px 26px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">' + (cv ? 'Responder a la persona' : 'Responder la consulta') + '</a></td>' +
     '</tr></table></td></tr>',
     'Enviado desde el formulario de contacto de ');
 }
@@ -83,6 +102,7 @@ function disenar(nombre, correo, servicio, mensaje) {
 // Correo de confirmación para quien llenó el formulario. No incluye su mensaje a propósito:
 // así nadie puede usar el formulario para mandar textos a terceros en nombre de JOANS.
 function confirmar(nombre, correo, servicio) {
+  const recibido = servicio === POSTULACION ? 'Recibimos su postulación y su CV' : 'Recibimos su consulta';
   // Si el nombre parece un enlace o es muy largo, se saluda sin él.
   const saludo = nombre.length <= 60 && !/[:\/@]|\S\.\S/.test(nombre) ? 'Gracias por escribirnos, ' + nombre : 'Gracias por escribirnos';
   const texto = 'font-family:Arial,Helvetica,sans-serif;';
@@ -91,16 +111,16 @@ function confirmar(nombre, correo, servicio) {
     to: correo,
     replyTo: DESTINO,
     name: 'JOANS Reclutamiento',
-    subject: 'Recibimos su consulta | JOANS Reclutamiento',
+    subject: (servicio === POSTULACION ? 'Recibimos su postulación' : 'Recibimos su consulta') + ' | JOANS Reclutamiento',
     body: saludo + '.\n\n' +
-      'Recibimos su consulta sobre: ' + servicio + '. La revisaremos y le responderemos a este correo.\n\n' +
+      recibido + '. Servicio: ' + servicio + '. La revisaremos y le responderemos a este correo.\n\n' +
       'Si prefiere, también puede escribirnos por WhatsApp al 5458-0369: ' + WHATSAPP + '\n\n' +
       'JOANS Reclutamiento\n' + SITIO + '\n\n' +
       'Si usted no llenó este formulario, puede ignorar este mensaje.',
     htmlBody: plantilla(
       '<tr><td style="padding:34px 32px 0;">' +
       '<div style="font-family:Georgia,\'Times New Roman\',serif;font-size:27px;line-height:35px;color:#14233c;padding-bottom:16px;">' + escapar(saludo) + '</div>' +
-      parrafo + 'Recibimos su consulta. La revisaremos y le responderemos a este correo.</p></td></tr>' +
+      parrafo + recibido + '. La revisaremos y le responderemos a este correo.</p></td></tr>' +
       '<tr><td style="padding:6px 32px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>' +
       '<td bgcolor="#faf7f1" style="' + texto + 'padding:18px 20px;border-left:3px solid #b08a4f;font-size:16px;line-height:26px;color:#1b2536;">' +
       '<span style="font-size:12px;color:#8a6534;font-weight:bold;">Servicio de interés</span><br><strong>' + escapar(servicio) + '</strong></td></tr></table></td></tr>' +
