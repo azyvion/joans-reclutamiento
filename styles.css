@@ -214,3 +214,23 @@ img[src*="servicio-limpieza"]{view-transition-name:foto-limpieza}
 .cookie-notice a{color:var(--sand);text-decoration:underline;text-underline-offset:3px}
 .cookie-notice .btn{flex:none;align-self:center;margin:0}
 @media(max-width:680px){.cookie-notice{gap:16px;padding:14px 7%}}
+
+/* Ruta de navegación, preguntas frecuentes y servicios en el pie */
+.crumbs{margin-bottom:34px;font-size:13px;color:var(--muted)}
+.crumbs a:hover{color:var(--gold-dark);text-decoration:underline;text-underline-offset:4px}
+.crumbs>span[aria-hidden]{margin:0 5px}
+.crumbs [aria-current]{color:var(--ink)}
+.faq{display:grid;grid-template-columns:1fr 1.6fr;gap:60px;border-top:1px solid var(--line)}
+.faq h2{font-size:clamp(34px,4vw,52px);margin:18px 0 0}
+.faq-list details{border-bottom:1px solid var(--line)}
+.faq-list summary{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px 0;cursor:pointer;list-style:none}
+.faq-list summary::-webkit-details-marker{display:none}
+.faq-list summary::after{content:'+';flex:none;font:400 24px/1 var(--sans);color:var(--gold-dark)}
+.faq-list details[open] summary::after{content:'−'}
+.faq-list summary:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.faq-list h3{font:600 18px/1.4 var(--serif);color:var(--navy);margin:0}
+.faq-list p{font-size:15px;line-height:1.7;max-width:65ch;margin:0 0 22px}
+.faq-list p a{color:var(--gold-dark);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.footer-contact{grid-template-columns:1.1fr .7fr 1.4fr 1fr}
+@media(max-width:900px){.footer-contact{grid-template-columns:1fr 1fr}.faq{grid-template-columns:1fr;gap:26px}}
+@media(max-width:680px){.footer-contact{grid-template-columns:1fr}.crumbs{margin-bottom:22px}}
