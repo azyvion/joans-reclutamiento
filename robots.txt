@@ -1,8 +1,7 @@
-# Los buscadores solo leen este archivo en la raíz de un dominio: tendrá efecto al conectar un dominio propio.
 # Todos los buscadores y asistentes pueden leer el sitio, incluidas imágenes, estilos y scripts.
 User-agent: *
 Allow: /
 Disallow: /apps-script/
 Disallow: /paleta-joans.png
 
-Sitemap: https://azyvion.github.io/joans-reclutamiento/sitemap.xml
+Sitemap: https://joansreclutamiento.com/sitemap.xml

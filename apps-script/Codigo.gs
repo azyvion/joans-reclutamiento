@@ -2,7 +2,7 @@
 // Se pega en script.google.com desde la cuenta de Gmail creada para el formulario.
 
 const DESTINO = 'joansrrhh@joansreclutamiento.com';
-const SITIO = 'https://azyvion.github.io/joans-reclutamiento/';
+const SITIO = 'https://joansreclutamiento.com/';
 const WHATSAPP = 'https://wa.me/50254580369';
 // Deben coincidir con las opciones del formulario en index.html.
 const SERVICIOS = ['Reclutamiento y selección de personal', 'Capacitación y asesoría', 'Limpieza de oficinas', 'Limpieza de casas', 'Otro / Quiero más información'];
