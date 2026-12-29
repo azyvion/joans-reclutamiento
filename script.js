@@ -217,7 +217,13 @@ if (!noticeClosed()) {
     } catch {
       // Sin almacenamiento disponible, el aviso volverá a aparecer en la próxima página.
     }
+    removeEventListener('resize', liftWhatsapp);
     notice.remove();
+    document.documentElement.style.removeProperty('--aviso');
   });
+  const liftWhatsapp = () => document.documentElement.style.setProperty('--aviso', `${notice.offsetHeight}px`);
   document.body.append(notice);
+  liftWhatsapp();
+  addEventListener('resize', liftWhatsapp);
+  document.fonts?.ready.then(() => { if (notice.isConnected) liftWhatsapp(); });
 }

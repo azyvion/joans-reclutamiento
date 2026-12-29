@@ -207,8 +207,10 @@ img[src*="servicio-limpieza"]{view-transition-name:foto-limpieza}
 .contact-form .consent input{width:18px;height:18px;flex:none;margin:1px 0 0;padding:0;accent-color:var(--sand)}
 .contact-form .consent label{margin:0;font-size:13px;line-height:1.5;color:#fff}
 .consent a{color:var(--sand);text-decoration:underline;text-underline-offset:3px}
-.cookie-notice{position:fixed;left:22px;bottom:22px;z-index:16;display:flex;align-items:center;gap:18px;max-width:min(560px,calc(100vw - 124px));padding:16px 18px;background:var(--navy);color:#fff;border-top:3px solid var(--gold);box-shadow:0 8px 24px #14233c4d}
+.cookie-notice{position:fixed;left:0;right:0;bottom:0;z-index:16;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:16px 7.2%;background:var(--navy);color:#fff;border-top:3px solid var(--gold);box-shadow:0 -8px 24px #14233c33}
+/* script.js indica la altura del aviso para que no tape el botón de WhatsApp */
+.whatsapp-float{bottom:calc(22px + var(--aviso,0px))}
 .cookie-notice p{margin:0;font-size:14px;line-height:1.5}
 .cookie-notice a{color:var(--sand);text-decoration:underline;text-underline-offset:3px}
 .cookie-notice .btn{flex:none;align-self:center;margin:0}
-@media(max-width:680px){.cookie-notice{left:14px;right:14px;bottom:92px;max-width:none;gap:14px;padding:14px}}
+@media(max-width:680px){.cookie-notice{gap:16px;padding:14px 7%}}
