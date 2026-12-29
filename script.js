@@ -6,7 +6,7 @@ function setMenu(isOpen) {
   menuButton.setAttribute('aria-expanded', String(isOpen));
   menuButton.setAttribute('aria-label', isOpen ? 'Cerrar menú' : 'Abrir menú');
   // Con el menú abierto, el resto de la página no recibe el foco.
-  document.querySelectorAll('main, .footer, .whatsapp-float').forEach(element => { element.inert = isOpen; });
+  document.querySelectorAll('main, .footer, .whatsapp-float, .cookie-notice').forEach(element => { element.inert = isOpen; });
 }
 menuButton.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
 document.querySelectorAll('.site-header a').forEach(link => link.addEventListener('click', () => setMenu(false)));
@@ -194,4 +194,30 @@ if ('IntersectionObserver' in window) {
   });
   // Con el teclado se puede llegar a un bloque aún oculto: mostrarlo de inmediato.
   document.addEventListener('focusin', event => event.target.closest('.reveal')?.classList.remove('reveal'));
+}
+
+// Aviso de cookies. El sitio no usa cookies de seguimiento: solo se recuerda que el aviso ya se cerró.
+// Si se agregan herramientas de análisis o publicidad, hay que pedir autorización antes de cargarlas.
+const NOTICE_KEY = 'joans-aviso-cookies';
+function noticeClosed() {
+  try {
+    return localStorage.getItem(NOTICE_KEY) === 'visto';
+  } catch {
+    return false;
+  }
+}
+if (!noticeClosed()) {
+  const notice = document.createElement('section');
+  notice.className = 'cookie-notice';
+  notice.setAttribute('aria-label', 'Aviso de cookies');
+  notice.innerHTML = '<p>Este sitio no usa cookies de publicidad ni de seguimiento. <a href="cookies.html">Política de cookies</a></p><button type="button" class="btn btn-light">Entendido</button>';
+  notice.querySelector('button').addEventListener('click', () => {
+    try {
+      localStorage.setItem(NOTICE_KEY, 'visto');
+    } catch {
+      // Sin almacenamiento disponible, el aviso volverá a aparecer en la próxima página.
+    }
+    notice.remove();
+  });
+  document.body.append(notice);
 }

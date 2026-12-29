@@ -187,3 +187,28 @@ img[src*="servicio-limpieza"]{view-transition-name:foto-limpieza}
 .reveal{opacity:0}
 .reveal.in{opacity:1;animation:fade .9s var(--delay,0s) ease-out backwards}
 }
+
+/* Páginas legales, aviso de cookies y aceptación del formulario */
+.legal{max-width:900px;margin:0 auto}
+.legal h1{font-size:clamp(36px,4.6vw,60px);margin:18px 0 14px}
+.legal h2{font-size:25px;line-height:1.3;letter-spacing:-.3px;margin:42px 0 12px}
+.legal p,.legal li{font-size:16px;line-height:1.75;max-width:70ch}
+.legal ul{padding-left:20px;margin:0 0 16px}
+.legal li{margin-bottom:8px}
+.legal p a,.legal li a{color:var(--gold-dark);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.legal code{font-size:14px;overflow-wrap:anywhere}
+.legal .legal-date{font-size:13px;color:var(--muted)}
+.legal .legal-intro{font-size:18px}
+.footer-bottom{flex-wrap:wrap;align-items:center;gap:8px 24px}
+.footer-legal{display:flex;flex-wrap:wrap;gap:0 20px;font-size:13px;letter-spacing:0}
+.footer-legal a{padding:6px 0;color:var(--ink)}
+.footer-legal a:hover{color:var(--gold-dark);text-decoration:underline;text-underline-offset:4px}
+.contact-form .consent{display:flex;align-items:flex-start;gap:10px;margin:0 0 16px}
+.contact-form .consent input{width:18px;height:18px;flex:none;margin:1px 0 0;padding:0;accent-color:var(--sand)}
+.contact-form .consent label{margin:0;font-size:13px;line-height:1.5;color:#fff}
+.consent a{color:var(--sand);text-decoration:underline;text-underline-offset:3px}
+.cookie-notice{position:fixed;left:22px;bottom:22px;z-index:16;display:flex;align-items:center;gap:18px;max-width:min(560px,calc(100vw - 124px));padding:16px 18px;background:var(--navy);color:#fff;border-top:3px solid var(--gold);box-shadow:0 8px 24px #14233c4d}
+.cookie-notice p{margin:0;font-size:14px;line-height:1.5}
+.cookie-notice a{color:var(--sand);text-decoration:underline;text-underline-offset:3px}
+.cookie-notice .btn{flex:none;align-self:center;margin:0}
+@media(max-width:680px){.cookie-notice{left:14px;right:14px;bottom:92px;max-width:none;gap:14px;padding:14px}}

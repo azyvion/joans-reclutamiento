@@ -1,0 +1,5 @@
+# Google solo lee este archivo en la raíz de un dominio: tendrá efecto al conectar un dominio propio.
+User-agent: *
+Allow: /
+
+Sitemap: https://azyvion.github.io/joans-reclutamiento/sitemap.xml
