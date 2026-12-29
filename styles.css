@@ -14,6 +14,7 @@
 
 /* Formulario */
 .cv-hint{border-left:2px solid var(--sand);background:var(--navy-soft);padding:11px 13px;margin:0 0 16px;font-size:12px;line-height:1.6;color:#fff}
+.contact-form button:disabled{opacity:.6;cursor:wait}
 .form-result p{overflow-wrap:anywhere;margin:12px 0 14px}
 .form-actions{display:flex;flex-wrap:wrap;gap:8px}
 .form-result .form-actions a,.form-result .form-actions button{margin:0;border:1px solid var(--sand);background:transparent;color:#fff;padding:10px 14px;font:600 12px var(--sans);cursor:pointer}

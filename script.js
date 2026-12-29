@@ -22,7 +22,8 @@ document.querySelector('#year').textContent = new Date().getFullYear();
 const form = document.querySelector('#contactForm');
 const result = document.querySelector('#formResult');
 const WHATSAPP = '50254580369';
-const EMAIL = 'joansrrhh@joansreclutamiento.com';
+// Correo provisional del formulario mientras el sitio no sea la versión definitiva.
+const EMAIL = 'ceo@azyvion.com';
 const CV_OPTION = 'Postulación de empleo / Enviar CV';
 const cvHint = document.querySelector('#cvHint');
 const messageLabel = document.querySelector('#messageLabel');
@@ -49,16 +50,53 @@ if (form && requestedService) {
   form.elements.service.dispatchEvent(new Event('change'));
 }
 
-form?.addEventListener('submit', event => {
+// FormSubmit reenvía el mensaje a EMAIL sin necesidad de cuenta; solo pide confirmar ese correo una vez.
+async function sendEmail(data, subject) {
+  try {
+    const response = await fetch(`https://formsubmit.co/ajax/${EMAIL}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        _subject: `${subject} | Sitio web JOANS`,
+        _template: 'table',
+        _honey: data.get('_honey'),
+        Nombre: data.get('name'),
+        email: data.get('email'),
+        Servicio: data.get('service'),
+        Mensaje: data.get('message') || 'No especificado'
+      }),
+      signal: AbortSignal.timeout(20000)
+    });
+    return response.ok && String((await response.json()).success) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+form?.addEventListener('submit', async event => {
   event.preventDefault();
   if (!form.reportValidity()) return;
   const data = new FormData(form);
   const isCv = data.get('service') === CV_OPTION;
   const message = `${isCv ? 'Postulación' : 'Consulta'} para JOANS RECLUTAMIENTO\n\nNombre: ${data.get('name')}\nCorreo: ${data.get('email')}\nServicio: ${data.get('service')}\nDetalle: ${data.get('message') || 'No especificado'}`;
+  const subject = isCv ? `Postulación de empleo - ${data.get('name')}` : `Consulta - ${data.get('service')}`;
   result.hidden = false;
+  // Las postulaciones llevan un CV adjunto, así que se envían desde WhatsApp o el correo del visitante.
+  if (!isCv) {
+    const button = form.querySelector('[type=submit]');
+    button.disabled = true;
+    result.textContent = 'Enviando su consulta…';
+    const sent = await sendEmail(data, subject);
+    button.disabled = false;
+    if (sent) {
+      form.reset();
+      result.textContent = '¡Gracias! Recibimos su consulta y le responderemos al correo que nos indicó.';
+      return;
+    }
+  }
   result.textContent = isCv
     ? 'Su postulación está lista. Elija cómo enviarla y adjunte su CV antes de enviar:'
-    : 'Su consulta está lista. Elija cómo enviarla:';
+    : 'No pudimos enviar su consulta en este momento. Puede enviarla usted por uno de estos medios:';
   const preview = document.createElement('p');
   preview.textContent = message;
   result.appendChild(preview);
@@ -70,7 +108,6 @@ form?.addEventListener('submit', event => {
   whatsappLink.rel = 'noopener';
   whatsappLink.textContent = 'Enviar por WhatsApp';
   const emailLink = document.createElement('a');
-  const subject = isCv ? `Postulación de empleo - ${data.get('name')}` : `Consulta - ${data.get('service')}`;
   emailLink.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message.replace(/\n/g, '\r\n'))}`;
   emailLink.textContent = 'Enviar por correo';
   actions.append(whatsappLink, emailLink);
