@@ -1,15 +1,22 @@
 const menuButton = document.querySelector('.menu-toggle');
 const nav = document.querySelector('.nav');
-menuButton.addEventListener('click', () => {
-  const isOpen = nav.classList.toggle('open');
+function setMenu(isOpen) {
+  nav.classList.toggle('open', isOpen);
+  document.documentElement.classList.toggle('menu-open', isOpen);
   menuButton.setAttribute('aria-expanded', String(isOpen));
   menuButton.setAttribute('aria-label', isOpen ? 'Cerrar menú' : 'Abrir menú');
+  // Con el menú abierto, el resto de la página no recibe el foco.
+  document.querySelectorAll('main, .footer, .whatsapp-float').forEach(element => { element.inert = isOpen; });
+}
+menuButton.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+document.querySelectorAll('.site-header a').forEach(link => link.addEventListener('click', () => setMenu(false)));
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !nav.classList.contains('open')) return;
+  setMenu(false);
+  menuButton.focus();
 });
-nav.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
-  nav.classList.remove('open');
-  menuButton.setAttribute('aria-expanded', 'false');
-  menuButton.setAttribute('aria-label', 'Abrir menú');
-}));
+// Si se gira o agranda la pantalla, el menú pasa a su versión de escritorio.
+matchMedia('(max-width: 680px)').addEventListener('change', () => setMenu(false));
 document.querySelector('#year').textContent = new Date().getFullYear();
 
 const form = document.querySelector('#contactForm');
@@ -19,15 +26,30 @@ const EMAIL = 'joansrrhh@joansreclutamiento.com';
 const CV_OPTION = 'Postulación de empleo / Enviar CV';
 const cvHint = document.querySelector('#cvHint');
 const messageLabel = document.querySelector('#messageLabel');
-const defaultLabel = messageLabel.textContent;
+const defaultLabel = messageLabel?.textContent;
 
-form.elements.service.addEventListener('change', event => {
+// Las páginas de servicio no tienen formulario.
+form?.elements.service.addEventListener('change', event => {
   const isCv = event.target.value === CV_OPTION;
   cvHint.hidden = !isCv;
   messageLabel.textContent = isCv ? 'Puesto de interés y experiencia' : defaultLabel;
 });
 
-form.addEventListener('submit', event => {
+// Preselecciona el servicio al llegar con ?servicio=...
+const SERVICE_OPTIONS = {
+  reclutamiento: 'Reclutamiento y selección de personal',
+  capacitacion: 'Capacitación y asesoría',
+  oficinas: 'Limpieza de oficinas',
+  casas: 'Limpieza de casas',
+  cv: CV_OPTION
+};
+const requestedService = SERVICE_OPTIONS[new URLSearchParams(location.search).get('servicio')];
+if (form && requestedService) {
+  form.elements.service.value = requestedService;
+  form.elements.service.dispatchEvent(new Event('change'));
+}
+
+form?.addEventListener('submit', event => {
   event.preventDefault();
   if (!form.reportValidity()) return;
   const data = new FormData(form);
@@ -72,3 +94,26 @@ form.addEventListener('submit', event => {
   actions.appendChild(copyButton);
   result.appendChild(actions);
 });
+
+// Aparición suave de los bloques al desplazarse
+if ('IntersectionObserver' in window) {
+  const blocks = document.querySelectorAll('.section-pad .section-kicker, .section-pad h2, .intro-text, .values-row > div, .section-heading > p, .service-card, .statement > *, .process-lead, .process .btn, .step, .detail-grid > div, .detail-list li, .other-card, .contact-inner > *, .footer-contact > div');
+  const observer = new IntersectionObserver(entries => {
+    entries.filter(entry => entry.isIntersecting).forEach(({ target }, index) => {
+      target.style.setProperty('--delay', `${Math.min(index, 5) * 0.09}s`);
+      target.classList.add('in');
+      observer.unobserve(target);
+    });
+  }, { rootMargin: '0px 0px -8% 0px' });
+  blocks.forEach(block => {
+    // Lo que ya está en pantalla no se oculta, para evitar parpadeos.
+    if (block.getBoundingClientRect().top < innerHeight) return;
+    block.classList.add('reveal');
+    block.addEventListener('animationend', event => {
+      if (event.target === block) block.classList.remove('reveal', 'in');
+    });
+    observer.observe(block);
+  });
+  // Con el teclado se puede llegar a un bloque aún oculto: mostrarlo de inmediato.
+  document.addEventListener('focusin', event => event.target.closest('.reveal')?.classList.remove('reveal'));
+}
