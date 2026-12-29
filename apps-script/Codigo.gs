@@ -3,6 +3,9 @@
 
 const DESTINO = 'ceo@azyvion.com';
 const SITIO = 'https://azyvion.github.io/joans-reclutamiento/';
+const WHATSAPP = 'https://wa.me/50254580369';
+// Deben coincidir con las opciones del formulario en index.html.
+const SERVICIOS = ['Reclutamiento y selección de personal', 'Capacitación y asesoría', 'Limpieza de oficinas', 'Limpieza de casas', 'Otro / Quiero más información'];
 const MAXIMO_POR_HORA = 40; // Evita que alguien agote el límite diario de Gmail.
 
 function doPost(e) {
@@ -15,10 +18,16 @@ function doPost(e) {
     const correo = limpiar(datos.correo, 150);
     const servicio = limpiar(datos.servicio, 100);
     const mensaje = String(datos.mensaje || '').trim().slice(0, 5000);
-    if (!nombre || !servicio || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(correo)) return responder(false);
+    if (!nombre || SERVICIOS.indexOf(servicio) < 0 || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(correo)) return responder(false);
     if (!hayCupo()) return responder(false);
 
     enviar(nombre, correo, servicio, mensaje);
+    // Si la confirmación falla, la consulta ya llegó: no se le muestra un error al visitante.
+    try {
+      if (puedeConfirmar(correo)) confirmar(nombre, correo, servicio);
+    } catch (error) {
+      console.error(error);
+    }
     return responder(true);
   } catch (error) {
     console.error(error);
@@ -52,14 +61,7 @@ function disenar(nombre, correo, servicio, mensaje) {
     return '<tr><td style="' + texto + 'padding:14px 0;border-bottom:1px solid #e4ded2;font-size:15px;line-height:22px;color:#1b2536;word-break:break-word;">' +
       '<span style="font-size:12px;color:#8a6534;font-weight:bold;">' + etiqueta + '</span><br>' + valor + '</td></tr>';
   };
-  return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
-    '<body style="margin:0;padding:0;background:#f4eee3;">' +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f4eee3"><tr><td align="center" style="padding:28px 12px;">' +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:600px;background:#ffffff;">' +
-    '<tr><td align="center" bgcolor="#faf7f1" style="padding:26px 24px 22px;border-top:5px solid #14233c;border-bottom:3px solid #b08a4f;">' +
-    '<img src="' + SITIO + 'assets/favicon.png" width="84" height="84" alt="" style="display:block;border:0;margin:0 auto 10px;">' +
-    '<div style="' + titulo + 'font-size:24px;line-height:28px;letter-spacing:4px;color:#14233c;">JOANS</div>' +
-    '<div style="' + texto + 'font-size:11px;line-height:18px;letter-spacing:3px;color:#666b74;">RECLUTAMIENTO</div></td></tr>' +
+  return plantilla(
     '<tr><td style="padding:32px 32px 8px;">' +
     '<div style="' + titulo + 'font-size:27px;line-height:34px;color:#14233c;">Nueva consulta de ' + escapar(nombre) + '</div>' +
     '<div style="' + texto + 'font-size:14px;line-height:22px;color:#666b74;padding-top:6px;">Recibida desde el sitio web el ' + fecha + '</div></td></tr>' +
@@ -74,9 +76,67 @@ function disenar(nombre, correo, servicio, mensaje) {
     '</td></tr></table></td></tr>' +
     '<tr><td style="padding:28px 32px 34px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr>' +
     '<td bgcolor="#8a6534"><a href="' + responderA + '" style="' + texto + 'display:inline-block;padding:14px 26px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">Responder la consulta</a></td>' +
-    '</tr></table></td></tr>' +
+    '</tr></table></td></tr>',
+    'Enviado desde el formulario de contacto de ');
+}
+
+// Correo de confirmación para quien llenó el formulario. No incluye su mensaje a propósito:
+// así nadie puede usar el formulario para mandar textos a terceros en nombre de JOANS.
+function confirmar(nombre, correo, servicio) {
+  // Si el nombre parece un enlace o es muy largo, se saluda sin él.
+  const saludo = nombre.length <= 60 && !/[:\/@]|\S\.\S/.test(nombre) ? 'Gracias por escribirnos, ' + nombre : 'Gracias por escribirnos';
+  const texto = 'font-family:Arial,Helvetica,sans-serif;';
+  const parrafo = '<p style="' + texto + 'margin:0 0 16px;font-size:16px;line-height:26px;color:#1b2536;">';
+  MailApp.sendEmail({
+    to: correo,
+    replyTo: DESTINO,
+    name: 'JOANS Reclutamiento',
+    subject: 'Recibimos su consulta | JOANS Reclutamiento',
+    body: saludo + '.\n\n' +
+      'Recibimos su consulta sobre: ' + servicio + '. La revisaremos y le responderemos a este correo.\n\n' +
+      'Si prefiere, también puede escribirnos por WhatsApp al 5458-0369: ' + WHATSAPP + '\n\n' +
+      'JOANS Reclutamiento\n' + SITIO + '\n\n' +
+      'Si usted no llenó este formulario, puede ignorar este mensaje.',
+    htmlBody: plantilla(
+      '<tr><td style="padding:34px 32px 0;">' +
+      '<div style="font-family:Georgia,\'Times New Roman\',serif;font-size:27px;line-height:35px;color:#14233c;padding-bottom:16px;">' + escapar(saludo) + '</div>' +
+      parrafo + 'Recibimos su consulta. La revisaremos y le responderemos a este correo.</p></td></tr>' +
+      '<tr><td style="padding:6px 32px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>' +
+      '<td bgcolor="#faf7f1" style="' + texto + 'padding:18px 20px;border-left:3px solid #b08a4f;font-size:16px;line-height:26px;color:#1b2536;">' +
+      '<span style="font-size:12px;color:#8a6534;font-weight:bold;">Servicio de interés</span><br><strong>' + escapar(servicio) + '</strong></td></tr></table></td></tr>' +
+      '<tr><td style="padding:26px 32px 34px;">' + parrafo + 'Si prefiere, también puede escribirnos por WhatsApp al 5458-0369.</p>' +
+      '<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#8a6534"><a href="' + WHATSAPP + '" style="' + texto +
+      'display:inline-block;padding:14px 26px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">Escribir por WhatsApp</a></td></tr></table></td></tr>',
+      'Si usted no llenó este formulario, puede ignorar este mensaje.<br>')
+  });
+}
+
+// Máximo dos confirmaciones por correo cada 6 horas, y se reserva cupo para las consultas.
+function puedeConfirmar(correo) {
+  if (MailApp.getRemainingDailyQuota() < 15) return false;
+  const cache = CacheService.getScriptCache();
+  const clave = 'confirmado-' + correo.toLowerCase();
+  const enviados = Number(cache.get(clave) || 0);
+  if (enviados >= 2) return false;
+  cache.put(clave, String(enviados + 1), 21600);
+  return true;
+}
+
+// Encabezado y pie comunes a los dos correos.
+function plantilla(contenido, pie) {
+  const texto = 'font-family:Arial,Helvetica,sans-serif;';
+  const titulo = "font-family:Georgia,'Times New Roman',serif;";
+  return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
+    '<body style="margin:0;padding:0;background:#f4eee3;">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f4eee3"><tr><td align="center" style="padding:28px 12px;">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:600px;background:#ffffff;">' +
+    '<tr><td align="center" bgcolor="#faf7f1" style="padding:26px 24px 22px;border-top:5px solid #14233c;border-bottom:3px solid #b08a4f;">' +
+    '<img src="' + SITIO + 'assets/favicon.png" width="84" height="84" alt="" style="display:block;border:0;margin:0 auto 10px;">' +
+    '<div style="' + titulo + 'font-size:24px;line-height:28px;letter-spacing:4px;color:#14233c;">JOANS</div>' +
+    '<div style="' + texto + 'font-size:11px;line-height:18px;letter-spacing:3px;color:#666b74;">RECLUTAMIENTO</div></td></tr>' +
+    contenido +
     '<tr><td align="center" bgcolor="#14233c" style="' + texto + 'padding:20px 24px;font-size:12px;line-height:20px;color:#c5ccd8;">' +
-    'Enviado desde el formulario de contacto de <a href="' + SITIO + '" style="color:#d8bc8a;">JOANS Reclutamiento</a></td></tr>' +
+    pie + '<a href="' + SITIO + '" style="color:#d8bc8a;">JOANS Reclutamiento</a></td></tr>' +
     '</table></td></tr></table></body></html>';
 }
 
@@ -102,7 +162,8 @@ function responder(ok) {
   return ContentService.createTextOutput(JSON.stringify({ ok: ok })).setMimeType(ContentService.MimeType.JSON);
 }
 
-// Ejecútela una vez desde el editor: autoriza el envío y manda un correo de prueba.
+// Ejecútela una vez desde el editor: autoriza el envío y manda los dos correos de prueba.
 function probar() {
   enviar('María López', DESTINO, 'Limpieza de oficinas', 'Buenos días:\n\nEste es un correo de prueba para revisar el diseño. Así se verán las consultas que lleguen desde el sitio.');
+  confirmar('María López', DESTINO, 'Limpieza de oficinas');
 }
