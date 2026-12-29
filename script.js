@@ -24,8 +24,8 @@ const result = document.querySelector('#formResult');
 const WHATSAPP = '50254580369';
 // Correo provisional del formulario mientras el sitio no sea la versión definitiva.
 const EMAIL = 'ceo@azyvion.com';
-// Dirección de la aplicación web de Google Apps Script (apps-script/Codigo.gs). Vacía: se ofrecen WhatsApp y correo.
-const FORM_URL = '';
+// Dirección de la aplicación web de Google Apps Script (apps-script/Codigo.gs). Si se deja vacía, se ofrecen WhatsApp y correo.
+const FORM_URL = 'https://script.google.com/macros/s/AKfycbx4C1vdHb4pt_e61We0RIcv6qcQWRyiPEvXkbppVdaOEH0WmHqx_tyyUAl7Osap5mZ7Ug/exec';
 const CV_OPTION = 'Postulación de empleo / Enviar CV';
 const cvHint = document.querySelector('#cvHint');
 const messageLabel = document.querySelector('#messageLabel');
