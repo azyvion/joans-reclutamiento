@@ -1,7 +1,7 @@
 // Recibe el formulario de contacto del sitio de JOANS y lo envía por correo.
 // Se pega en script.google.com desde la cuenta de Gmail creada para el formulario.
 
-const DESTINO = 'ceo@azyvion.com';
+const DESTINO = 'joansrrhh@joansreclutamiento.com';
 const SITIO = 'https://azyvion.github.io/joans-reclutamiento/';
 const WHATSAPP = 'https://wa.me/50254580369';
 // Deben coincidir con las opciones del formulario en index.html.

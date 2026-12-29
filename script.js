@@ -22,8 +22,8 @@ document.querySelector('#year').textContent = new Date().getFullYear();
 const form = document.querySelector('#contactForm');
 const result = document.querySelector('#formResult');
 const WHATSAPP = '50254580369';
-// Correo provisional del formulario mientras el sitio no sea la versión definitiva.
-const EMAIL = 'ceo@azyvion.com';
+// Correo que se ofrece si el envío del formulario falla. Debe coincidir con DESTINO en apps-script/Codigo.gs.
+const EMAIL = 'joansrrhh@joansreclutamiento.com';
 // Dirección de la aplicación web de Google Apps Script (apps-script/Codigo.gs). Si se deja vacía o falla, se ofrecen WhatsApp y correo.
 const FORM_URL = 'https://script.google.com/macros/s/AKfycbx4C1vdHb4pt_e61We0RIcv6qcQWRyiPEvXkbppVdaOEH0WmHqx_tyyUAl7Osap5mZ7Ug/exec';
 const CV_OPTION = 'Postulación de empleo / Enviar CV';
